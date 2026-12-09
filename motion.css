@@ -1,67 +1,309 @@
-/* New Car — motion layer (C2 Profit inspired) */
-:root{--ease:cubic-bezier(.22,.61,.36,1)}
+/* New Car — motion and icon layer
+   Visual direction: oficina precisa, sinais claros, movimento curto.
+   No assets or icon library are required. */
+:root{
+  --ease:cubic-bezier(.2,.75,.25,1);
+  --ease-settle:cubic-bezier(.2,0,0,1);
+  --motion-fast:180ms;
+  --motion-short:260ms;
+}
 
-/* Hero: slow breathe/ken burns */
-@keyframes hero-breathe{0%{transform:scale(1)}100%{transform:scale(1.08)}}
-.hero-media img{animation:hero-breathe 18s var(--ease) infinite alternate;will-change:transform}
+/* One restrained ambient movement for the real workshop photo. */
+@keyframes hero-breathe{
+  0%{transform:scale(1.01)}
+  100%{transform:scale(1.035)}
+}
+.hero-media img{
+  animation:hero-breathe 22s var(--ease) infinite alternate;
+  will-change:transform;
+}
 
-/* Ticker: continuous ribbon */
-@keyframes ticker{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
-.ribbon-track{display:flex;gap:2.5rem;width:max-content;animation:ticker 22s linear infinite}
-.ribbon-track:hover{animation-play-state:paused}
+/* The ticker acts as a workshop status rail, never as a reading requirement. */
+@keyframes ticker{
+  0%{transform:translateX(0)}
+  100%{transform:translateX(-50%)}
+}
+.ticker{
+  background:var(--red);
+  color:#fff;
+  overflow:hidden;
+  padding:.9rem 0;
+  white-space:nowrap;
+}
+.ticker .ribbon-track{
+  display:flex;
+  align-items:center;
+  gap:1.6rem;
+  width:max-content;
+  padding-left:1.6rem;
+  animation:ticker 28s linear infinite;
+}
+.ticker span{
+  font:11px 'DM Mono',monospace;
+  text-transform:uppercase;
+  letter-spacing:.12em;
+}
+.ticker-mark{
+  display:block;
+  width:4px;
+  height:4px;
+  flex:none;
+  border-radius:50%;
+  background:currentColor;
+  opacity:.9;
+}
+@media (hover:hover) and (pointer:fine){
+  .ribbon-track:hover{animation-play-state:paused}
+}
 
-/* Reveal on scroll */
-.reveal{opacity:0;transform:translateY(26px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
-.reveal.in{opacity:1;transform:none}
+/* A small line-icon vocabulary keeps arrows, service links and WhatsApp distinct. */
+.icon{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:1rem;
+  height:1rem;
+  flex:none;
+  color:currentColor;
+}
+.icon svg{
+  display:block;
+  width:100%;
+  height:100%;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.8;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.icon-wa svg{
+  fill:currentColor;
+  stroke:none;
+}
+.header-link .icon-wa,
+.button .icon-wa{
+  color:var(--red);
+}
+.service-list .icon{
+  width:1.1rem;
+  height:1.1rem;
+  color:var(--red);
+}
+.header-link,
+.button{
+  gap:.8rem;
+}
+.header-link .icon,
+.button .icon{
+  width:1rem;
+  height:1rem;
+}
 
-/* Micro-interactions */
-.button,.header-link,.text-link,.service-list a,summary,.map,.contact-info a,footer a{transition:color .45s var(--ease),background .45s var(--ease),border-color .45s var(--ease),transform .45s var(--ease),padding .45s var(--ease)}
-.service-list a:hover strong{color:var(--red)}
-.button:hover{transform:translateY(-2px)}
-.hero-actions .button:hover{background:#e2e6ea}
-.details-summary-arrow,summary:after{transition:transform .45s var(--ease)}
-details[open] summary:after{transform:rotate(180deg)}
+/* Interactions settle fast and do not animate layout. */
+.button,
+.header-link,
+.text-link,
+.service-list a,
+summary,
+.map-load,
+.contact-info a,
+footer a{
+  transition:
+    color var(--motion-fast) var(--ease-settle),
+    background-color var(--motion-fast) var(--ease-settle),
+    border-color var(--motion-fast) var(--ease-settle),
+    transform var(--motion-fast) var(--ease-settle),
+    box-shadow var(--motion-fast) var(--ease-settle);
+}
+.header-link,
+.button,
+.hero-secondary,
+.service-list a,
+summary,
+.map-load{
+  min-height:44px;
+}
+.button:active,
+.header-link:active,
+.service-list a:active,
+.map-load:active{
+  transform:scale(.98);
+}
+@media (hover:hover) and (pointer:fine){
+  .button:hover,
+  .header-link:hover,
+  .text-link:hover{
+    transform:translateY(-1px);
+  }
+  .service-list a:hover{
+    background:#fff;
+    padding-left:1rem;
+    padding-right:1rem;
+    transform:translateX(4px);
+  }
+  .button:hover .icon-arrow,
+  .service-list a:hover .icon-arrow{
+    transform:translateX(2px);
+  }
+}
+.service-list a .icon{
+  margin-left:auto;
+}
 
-/* Hero cue: floating arrow */
-@keyframes cue-bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(6px)}}
-.hero-cue{display:inline-flex;align-items:center;gap:.6rem;position:absolute;bottom:4.5rem;left:8vw;font:10px 'DM Mono',monospace;text-transform:uppercase;letter-spacing:.12em;color:#dce4ee;z-index:2}
-.hero-cue span{animation:cue-bounce 2s ease-in-out infinite;color:#f0a09a}
-@media(max-width:760px){.hero-cue{display:none}}
+/* FAQ control: drawn plus/minus instead of a text glyph. */
+summary{
+  display:flex;
+  align-items:center;
+  min-height:44px;
+}
+summary:after{
+  content:'';
+  position:absolute;
+  right:.1rem;
+  top:50%;
+  width:10px;
+  height:10px;
+  margin-top:-7px;
+  border-right:1.5px solid var(--red);
+  border-bottom:1.5px solid var(--red);
+  transform:rotate(45deg);
+  transition:transform var(--motion-fast) var(--ease-settle);
+}
+details[open] summary:after{
+  transform:rotate(225deg);
+}
 
-/* Photo break subtle pan */
-@keyframes photo-pan{0%{transform:scale(1.02) translateX(0)}100%{transform:scale(1.08) translateX(-1.2%)}}
-.photo-break img{animation:photo-pan 18s var(--ease) infinite alternate;will-change:transform}
+/* Finite reveals: orientation, not spectacle. */
+.reveal{
+  opacity:0;
+  transform:translateY(12px);
+  transition:
+    opacity 320ms var(--ease-settle),
+    transform 320ms var(--ease-settle);
+}
+.reveal.in{
+  opacity:1;
+  transform:none;
+}
+.reveal:nth-child(2){transition-delay:80ms}
+.reveal:nth-child(3){transition-delay:160ms}
+.reveal:nth-child(4){transition-delay:240ms}
 
-/* Ticker strip */
-.ticker{background:var(--red);color:#fff;overflow:hidden;padding:.9rem 0;white-space:nowrap}
-.ticker .ribbon-track{display:flex;align-items:center;gap:1.6rem;width:max-content;padding-left:1.6rem;animation:ticker 26s linear infinite}
-.ticker span{font:11px 'DM Mono',monospace;text-transform:uppercase;letter-spacing:.12em}
-.ticker b{color:#fff;font-size:1rem}
-.ribbon-track:hover{animation-play-state:paused}
-/* WhatsApp floating button */
-@keyframes wa-pulse{0%{transform:scale(1)}45%{transform:scale(1.1)}100%{transform:scale(1)}}
-.wa-float{position:fixed;right:1.2rem;bottom:1.2rem;z-index:90;display:flex;align-items:center;justify-content:center;background:#25d366;color:#fff;width:62px;height:62px;border-radius:50%;box-shadow:0 8px 26px rgba(0,0,0,.28);animation:wa-pulse 2s ease-in-out infinite;transition:transform .45s var(--ease);will-change:transform}
-.wa-float::after{content:"";position:absolute;inset:0;border-radius:50%;background:#25d366;z-index:-1;animation:wa-ring 2s ease-out infinite;opacity:0}
-@keyframes wa-ring{0%{transform:scale(1);opacity:.45}100%{transform:scale(1.7);opacity:0}}
-.wa-float:hover{animation-play-state:paused;transform:scale(1.08)}
+/* The real photo gets a quiet camera drift, never a looping foreground effect. */
+@keyframes photo-pan{
+  0%{transform:scale(1.01) translateX(0)}
+  100%{transform:scale(1.035) translateX(-.35%)}
+}
+.photo-break img{
+  animation:photo-pan 24s var(--ease) infinite alternate;
+  will-change:transform;
+}
+
+/* Floating contact: always visible, static at rest, responsive to deliberate input. */
+.wa-float{
+  position:fixed;
+  right:1.2rem;
+  bottom:1.2rem;
+  z-index:90;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:#25d366;
+  color:#fff;
+  width:62px;
+  height:62px;
+  border-radius:50%;
+  box-shadow:0 8px 26px rgba(0,0,0,.28);
+  animation:none;
+  transition:
+    transform var(--motion-fast) var(--ease-settle),
+    box-shadow var(--motion-fast) var(--ease-settle);
+  will-change:transform;
+}
 .wa-float svg{display:block;flex:none}
 .wa-float span{display:none}
-@media(max-width:760px){.wa-float{bottom:1rem;right:1rem;width:60px;height:60px}}
-@media (prefers-reduced-motion: reduce){.wa-float{animation:none;transition:none}.wa-float::after{animation:none}.ticker .ribbon-track{animation:none}}
-
-/* Map click-to-load */
-.map-load{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4rem;width:100%;height:100%;min-height:0;border:0;cursor:pointer;background:linear-gradient(180deg,#0e2a4a,#123458);color:#f5f7fa;font:600 13px 'Space Grotesk',Arial,sans-serif;text-transform:uppercase;letter-spacing:.08em;transition:background .45s var(--ease)}
-.map-load:hover{background:linear-gradient(180deg,#13355c,#163f6e)}
-.map-load svg{margin-bottom:.2rem;opacity:.95}
-.map-load small{font:10px 'DM Mono',monospace;text-transform:none;letter-spacing:.05em;color:#b9c8da}
-@media (prefers-reduced-motion: reduce){.map-load{transition:none}}
-
-/* Staggered steps */
-.reveal:nth-child(2){transition-delay:.1s}
-.reveal:nth-child(3){transition-delay:.2s}
-.reveal:nth-child(4){transition-delay:.3s}
-
-@media (prefers-reduced-motion: reduce){
-  .hero-media img,.photo-break img,.ribbon-track,.hero-cue span{animation:none}
-  .reveal{opacity:1;transform:none;transition:none}
+.wa-float::after{
+  display:none;
 }
+@media(max-width:760px){
+  .wa-float{
+    right:1rem;
+    bottom:1rem;
+    width:60px;
+    height:60px;
+  }
+}
+@media (hover:hover) and (pointer:fine){
+  .wa-float:hover{
+    transform:translateY(-2px);
+    box-shadow:0 10px 28px rgba(0,0,0,.28);
+  }
+}
+.wa-float:focus-visible{
+  outline:3px solid #fff;
+  outline-offset:4px;
+}
+
+/* Lazy map state remains calm and clickable. */
+.map-load{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:.4rem;
+  width:100%;
+  height:100%;
+  min-height:0;
+  border:0;
+  cursor:pointer;
+  background:linear-gradient(180deg,#0e2a4a,#123458);
+  color:#f5f7fa;
+  font:600 13px 'Space Grotesk',Arial,sans-serif;
+  text-transform:uppercase;
+  letter-spacing:.08em;
+  transition:
+    background-color var(--motion-fast) var(--ease-settle),
+    transform var(--motion-fast) var(--ease-settle),
+    box-shadow var(--motion-fast) var(--ease-settle);
+}
+.map-load svg{margin-bottom:.2rem;opacity:.95}
+.map-load small{
+  font:10px 'DM Mono',monospace;
+  text-transform:none;
+  letter-spacing:.05em;
+  color:#b9c8da;
+}
+@media (hover:hover) and (pointer:fine){
+  .map-load:hover{
+    background:#163f6e;
+  }
+}
+
+/* Respect the reader's motion preference at the root and at every animated owner. */
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .hero-media img,
+  .photo-break img,
+  .ticker .ribbon-track{
+    animation:none;
+    will-change:auto;
+  }
+  .reveal{
+    opacity:1;
+    transform:none;
+    transition:none;
+  }
+  .button,
+  .header-link,
+  .text-link,
+  .service-list a,
+  summary,
+  .map-load,
+  .contact-info a,
+  footer a,
+  .wa-float{
+    transition:none;
+  }
+  summary:after{transition:none}
+}
+
