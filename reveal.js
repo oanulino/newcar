@@ -138,7 +138,9 @@
     var link=e.target.closest && e.target.closest('a');
     if(link){
       var href=link.getAttribute('href')||'';
-      if(/(^|:)\/\/wa\.me\//i.test(href)){
+      var isWhatsApp=/(^|:)\/\/wa\.me\//i.test(href) ||
+        /^https:\/\/crm\.gustavoanulino\.com\.br\/api\/v1\/anuncios\/google\/new-car-pecas-e-servicos(?:[?#]|$)/i.test(href);
+      if(isWhatsApp){
         push('whatsapp_click',{
           cta_location:ctaLocation(link),
           destination_domain:'wa.me'
@@ -150,7 +152,7 @@
           service_position:link.querySelector('span') ? link.querySelector('span').textContent.trim() : undefined
         });
       }
-      if(/^https:\/\//i.test(href) && !/(^|:)\/\/wa\.me\//i.test(href) && !/google\.com\/maps/i.test(href)){
+      if(/^https:\/\//i.test(href) && !isWhatsApp && !/google\.com\/maps/i.test(href)){
         try{
           var url=new URL(href,location.href);
           if(url.origin!==location.origin){
