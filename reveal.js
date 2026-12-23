@@ -114,7 +114,7 @@
 })();
 
 /* Analytics dataLayer events — no personal data */
-(function(){
+window.addEventListener('newcar-measurement-start',function(){
   var dl=window.dataLayer=window.dataLayer||[];
   var pushed={};
   function push(event,params){
@@ -218,4 +218,4 @@
     });
     if(Object.keys(campaign).length) push('campaign_attribution',campaign);
   }catch(_){ }
-})();
+},{once:true});
