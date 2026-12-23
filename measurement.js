@@ -23,8 +23,7 @@
     Object.entries(attrs).forEach(([k,v])=>s.setAttribute(k,v));
     s.referrerPolicy='no-referrer'; s.src=src; document.head.append(s);
   }
-  // Set only after the named NewCar site link and WhatsApp destination are verified.
-  const siteLinkId = '';
+  const siteLinkId = '41166df4-df2d-40b0-a00b-d45eac750547';
   const crm = 'https://crm.gustavoanulino.com.br';
   // Parameter normalization from the verified DeskComm v1 public tracker.
   var utms = [
@@ -90,13 +89,14 @@
     if (origin.gclid || origin.gbraid || origin.wbraid) {
       destination = new URL('/api/v1/anuncios/google/new-car-pecas-e-servicos', crm);
       for (const [name, value] of Object.entries(origin)) destination.searchParams.set(name, value);
-    } else if (/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(siteLinkId)
-        && !['gclid', 'gbraid', 'wbraid', 'fbclid', 'dclid'].some(name => params.has(name))) {
+    } else if (!location.search && !history.state?.newcarHadQuery &&
+        (!location.hash || document.getElementById(location.hash.slice(1)))) {
       destination = new URL('/api/v1/rastreio/' + siteLinkId, crm);
-      for (const [name, value] of Object.entries(origin)) destination.searchParams.set(name, value);
     }
     for (const [button, href] of original) {
-      if (new URL(href).pathname === '/5534993410023') button.href = destination ? destination.href : href;
+      if (new URL(href).pathname !== '/5534993410023') continue;
+      button.setAttribute('data-rastreio-ignorar', '');
+      button.href = destination ? destination.href : href;
     }
   }
   function activate(choice) {
@@ -137,7 +137,7 @@
     panel.hidden=true;space();byId('cookie-reopen').focus({preventScroll:true});
     if(active && (active.ads || active.visits) && (active.ads!==value.ads || active.visits!==value.visits)) {
       signal('update',value);clean();
-      if(active.ads && !value.ads){ const url=new URL(location.href); for(const k of [...url.searchParams.keys()]) if(/^(utm_|(?:gclid|gbraid|wbraid|fbclid|gclsrc|dclid|gad_source|gad_campaignid)$)/i.test(k)) url.searchParams.delete(k);history.replaceState(null,'',url); }
+      if(active.ads && !value.ads){ const url=new URL(location.href); for(const k of [...url.searchParams.keys()]) if(/^(utm_|(?:gclid|gbraid|wbraid|fbclid|gclsrc|dclid|gad_source|gad_campaignid)$)/i.test(k)) url.searchParams.delete(k);history.replaceState({...history.state, newcarHadQuery:Boolean(location.search) || history.state?.newcarHadQuery},'',url); }
       location.reload();return;
     }
     if(!active || active.visits!==value.visits || active.ads!==value.ads) activate(value);
