@@ -139,7 +139,7 @@ window.addEventListener('newcar-measurement-start',function(){
     if(link){
       var href=link.getAttribute('href')||'';
       var isWhatsApp=/(^|:)\/\/wa\.me\//i.test(href) ||
-        /^https:\/\/crm\.gustavoanulino\.com\.br\/api\/v1\/anuncios\/google\/new-car-pecas-e-servicos(?:[?#]|$)/i.test(href);
+        /^https:\/\/crm\.gustavoanulino\.com\.br\/api\/v1\/(?:anuncios\/google\/new-car-pecas-e-servicos|rastreio\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:[?#]|$)/i.test(href);
       if(isWhatsApp){
         push('whatsapp_click',{
           cta_location:ctaLocation(link),
