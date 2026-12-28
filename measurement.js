@@ -128,12 +128,12 @@
   function attribution() {
     const params=new URLSearchParams(location.search);
     const input=Object.fromEntries(params), out=normalize(input);
-    const ids=['gclid','gbraid','wbraid'].filter(k=>out[k]);
-    if(ids.length!==1 || ['gclid','gbraid','wbraid'].filter(k=>params.has(k)).length!==1 || [...params.keys()].some(k=>params.getAll(k).length!==1)) return null;
+    const ids=['gclid','gbraid','wbraid'].filter(k=>params.has(k));
+    if(!ids.length || ids.some(k=>!out[k] || out[k]!==params.get(k)) || [...params.keys()].some(k=>params.getAll(k).length!==1)) return null;
     for(const [k,v] of params) {
       if(k.startsWith('utm_') && (out[k]!==v)) return null;
     }
-    return {out,kind:ids[0]};
+    return {out};
   }
   for(const [button,href] of original) {
     button.setAttribute('data-rastreio-ignorar','');
@@ -159,17 +159,7 @@
     active=choice;
 
     signal('update',choice);
-    if (choice.visits && choice.ads) {
-      window.dataLayer.push({'gtm.start':Date.now(),event:'gtm.js'});
-      window.dispatchEvent(new Event('newcar-measurement-start'));
-      load('https://www.googletagmanager.com/gtm.js?id=GTM-PSDKZQ7B');
-    } else if (choice.visits) {
-      // The live container also starts advertising tags. Use its Clarity project alone.
-      window.clarity = function(){ (window.clarity.q ||= []).push(arguments); };
-      window.clarity('consentv2',{analytics_Storage:'granted',ad_Storage:'denied'});
-      load('https://www.clarity.ms/tag/y91w89zpgc');
-    }
-
+    // Laboratory build: record preferences without loading external measurement tags.
   }
   function space(){document.body.style.setProperty('--cookie-space',panel.hidden?'0px':`${Math.ceil(panel.getBoundingClientRect().height)+12}px`);}
   new ResizeObserver(space).observe(panel);
