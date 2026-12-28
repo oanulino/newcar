@@ -1,15 +1,57 @@
 (() => {
-  const key = 'newcar.cookies.v1';
+  const key = 'newcar.choices.v2';
   const byId = id => document.getElementById(id);
   const panel = byId('cookies');
   const none = {visits:false, ads:false};
   const original = [...document.querySelectorAll('a[href^="https://wa.me/"]')].map(a => [a,a.href]);
   let active = null;
-  function stored() {
-    try {
-      const value = JSON.parse(localStorage.getItem(key));
-      return value && typeof value.visits === 'boolean' && typeof value.ads === 'boolean' ? value : null;
-    } catch { return null; }
+  const version = '4b0974314c509e50b441b38dc93df711ea7e339fc818a45c2c2408b3f667cd87';
+  // Outside the live origin, keep this demonstration separate from real consent.
+  if (location.origin !== 'https://www.newcar.srv.br') {
+    const note = document.createElement('p');
+    note.setAttribute('role','status');
+    note.textContent = 'Prévia sem rastreamento. Verificando a versão do aviso…';
+    byId('cookie-title').after(note);
+    const summary = byId('cookie-summary');
+    const details = byId('cookie-details');
+    let selected = none;
+    function display(edit) {
+      panel.hidden = false;
+      details.hidden = !edit;
+      summary.hidden = edit;
+      byId('save').hidden = !edit;
+      byId('configure').hidden = edit;
+      byId('configure').setAttribute('aria-expanded',String(edit));
+      for (const field of ['visits','ads']) byId(field).checked = selected[field];
+    }
+    function simulate(value) {
+      selected = value;
+      panel.hidden = true;
+    }
+    byId('accept').onclick = () => simulate({visits:true,ads:true});
+    byId('reject').onclick = () => simulate(none);
+    byId('configure').onclick = byId('cookie-reopen').onclick = () => display(true);
+    byId('save').onclick = () => simulate({visits:byId('visits').checked,ads:byId('ads').checked});
+    display(false);
+    fetch('/api/consent',{credentials:'same-origin',referrerPolicy:'no-referrer',cache:'no-store',redirect:'error'})
+      .then(response => response.ok ? response.json() : null)
+      .then(data => {
+        if (data?.mode !== 'preview' || data.version !== version) throw Error();
+        note.textContent = 'Prévia validada. Escolhas simuladas nesta página, sem rastreamento.';
+      }).catch(() => { note.textContent = 'Prévia sem rastreamento. Não foi possível validar a versão do aviso.'; });
+    return;
+  }
+  const read = () => JSON.parse(localStorage.getItem(key));
+  const write = state => localStorage.setItem(key, JSON.stringify(state));
+  const lock = fn => navigator.locks.request(key,fn);
+  let generation = 0;
+  let navigating = false;
+  async function record(body) {
+    const r=await fetch('/api/consent',{method:'POST',mode:'same-origin',redirect:'error',referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(15000),headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,version})});
+    if(!r.ok) throw Error();
+    const answer=await r.json();
+    if(answer.ok!==true || answer.id!==body.id) throw Error();
+    return answer;
   }
   window.dataLayer = window.dataLayer || [];
   function gtag() { window.dataLayer.push(arguments); }
@@ -23,8 +65,7 @@
     Object.entries(attrs).forEach(([k,v])=>s.setAttribute(k,v));
     s.referrerPolicy='no-referrer'; s.src=src; document.head.append(s);
   }
-  const siteLinkId = '41166df4-df2d-40b0-a00b-d45eac750547';
-  const crm = 'https://crm.gustavoanulino.com.br';
+
   // Parameter normalization from the verified DeskComm v1 public tracker.
   var utms = [
     "utm_source",
@@ -82,38 +123,43 @@
     });
     return out;
   }
-  function routeButtons() {
-    const params = new URLSearchParams(location.search);
-    const origin = normalize(Object.fromEntries(params));
-    let destination;
-    if (origin.gclid || origin.gbraid || origin.wbraid) {
-      destination = new URL('/api/v1/anuncios/google/new-car-pecas-e-servicos', crm);
-      for (const [name, value] of Object.entries(origin)) destination.searchParams.set(name, value);
-    } else if (!location.search && !history.state?.newcarHadQuery &&
-        (!location.hash || document.getElementById(location.hash.slice(1)))) {
-      destination = new URL('/api/v1/rastreio/' + siteLinkId, crm);
+  // Only values explicitly reviewed as public campaign labels may travel in UTMs.
+
+  function attribution() {
+    const params=new URLSearchParams(location.search);
+    const input=Object.fromEntries(params), out=normalize(input);
+    const ids=['gclid','gbraid','wbraid'].filter(k=>params.has(k));
+    if(!ids.length || ids.some(k=>!out[k] || out[k]!==params.get(k)) || [...params.keys()].some(k=>params.getAll(k).length!==1)) return null;
+    for(const [k,v] of params) {
+      if(k.startsWith('utm_') && (out[k]!==v)) return null;
     }
-    for (const [button, href] of original) {
-      if (new URL(href).pathname !== '/5534993410023') continue;
-      button.setAttribute('data-rastreio-ignorar', '');
-      button.href = destination ? destination.href : href;
-    }
+    return {out};
+  }
+  for(const [button,href] of original) {
+    button.setAttribute('data-rastreio-ignorar','');
+    button.addEventListener('click',async e=>{
+      if(!active?.ads || e.defaultPrevented || e.button!==0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const source=attribution(); if(!source) return;
+      e.preventDefault(); if(navigating) return;
+      navigating=true; const ticket=generation; let target=href;
+      try {
+        const state=read(), receipt=state?.last;
+        if(!receipt?.ads || state.pending.length) throw Error();
+        const id=crypto.randomUUID();
+        const answer=await record({op:'click',owner:state.owner,id,choice:receipt.id,fields:source.out});
+        const current=read();
+        if(ticket===generation && active?.ads && !current.pending.length && current.last?.id===receipt.id){
+          target=answer.destination;
+        }
+      } catch { /* Direct contact is always available. */ }
+      location.assign(target);
+    });
   }
   function activate(choice) {
     active=choice;
-    if (choice.ads) routeButtons();
-    signal('update',choice);
-    if (choice.visits && choice.ads) {
-      window.dataLayer.push({'gtm.start':Date.now(),event:'gtm.js'});
-      window.dispatchEvent(new Event('newcar-measurement-start'));
-      load('https://www.googletagmanager.com/gtm.js?id=GTM-PSDKZQ7B');
-    } else if (choice.visits) {
-      // The live container also starts advertising tags. Use its Clarity project alone.
-      window.clarity = function(){ (window.clarity.q ||= []).push(arguments); };
-      window.clarity('consentv2',{analytics_Storage:'granted',ad_Storage:'denied'});
-      load('https://www.clarity.ms/tag/y91w89zpgc');
-    }
 
+    signal('update',choice);
+    // Laboratory build: record preferences without loading external measurement tags.
   }
   function space(){document.body.style.setProperty('--cookie-space',panel.hidden?'0px':`${Math.ceil(panel.getBoundingClientRect().height)+12}px`);}
   new ResizeObserver(space).observe(panel);
@@ -131,22 +177,42 @@
     }
     try { localStorage.removeItem('_gcl_ls'); } catch {}
   }
-  function choose(value) {
-
-    try { localStorage.setItem(key,JSON.stringify(value)); } catch { /* This document only. */ }
-    panel.hidden=true;space();byId('cookie-reopen').focus({preventScroll:true});
-    if(active && (active.ads || active.visits) && (active.ads!==value.ads || active.visits!==value.visits)) {
-      signal('update',value);clean();
-      if(active.ads && !value.ads){ const url=new URL(location.href); for(const k of [...url.searchParams.keys()]) if(/^(utm_|(?:gclid|gbraid|wbraid|fbclid|gclsrc|dclid|gad_source|gad_campaignid)$)/i.test(k)) url.searchParams.delete(k);history.replaceState({...history.state, newcarHadQuery:Boolean(location.search) || history.state?.newcarHadQuery},'',url); }
-      location.reload();return;
-    }
-    if(!active || active.visits!==value.visits || active.ads!==value.ads) activate(value);
+  async function sync(value) {
+    const ticket=++generation;
+    if(value){signal('update',none);clean();active=null;panel.hidden=true;space();}
+    try {
+      const last=await lock(async()=>{
+        let state=read();
+        if(!state && !value) return null;
+        state ||= {owner:crypto.randomUUID(),pending:[],last:null};
+        if(value){
+          const prev=state.pending.at(-1)?.id || state.last?.id || '';
+          state.pending.push({...value,prev,id:crypto.randomUUID()});write(state);
+        }
+        while(state.pending.length){
+          const next=state.pending[0];
+          await record({...next,owner:state.owner,op:'choice'});
+          state.last=state.pending.shift(); write(state);
+        }
+        if(state.last) await record({op:'current',owner:state.owner,id:state.last.id,ads:state.last.ads,visits:state.last.visits});
+        return state.last;
+      });
+      if(ticket!==generation) return;
+      if(last){panel.hidden=true;space();activate(last);}else show(false);
+    } catch {if(ticket===generation){active=null;clean();show(false);}}
+  }
+  function choose(value){
+    const reload=active && (active.ads || active.visits);
+    const done=sync(value);
+    if(reload) done.finally(()=>location.reload());
+    return done;
   }
   byId('accept').onclick=()=>choose({visits:true,ads:true});byId('reject').onclick=()=>choose(none);
   byId('save').onclick=()=>choose({visits:byId('visits').checked,ads:byId('ads').checked});
   byId('configure').onclick=()=>{show(true);byId('visits').focus();};
   byId('cookie-reopen').onclick=()=>{show(true);byId('visits').focus();};
-  const previous=stored();if(previous) activate(previous);else show(false);
-  window.addEventListener('storage',e=>{if(e.key===key || e.key===null){clean();location.reload();}});
+  sync();
+  window.addEventListener('online',()=>{if(!active) sync();});
+  window.addEventListener('storage',e=>{if(e.key===key || e.key===null){++generation;active=null;clean();location.reload();}});
   window.addEventListener('pageshow',e=>{if(e.persisted) location.reload();});
 })();
